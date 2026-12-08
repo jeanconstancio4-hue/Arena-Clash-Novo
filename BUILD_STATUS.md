@@ -1,0 +1,1 @@
+Ajuste do caminho de exportação do APK aplicado. A compilação Android será executada pelo GitHub Actions.
