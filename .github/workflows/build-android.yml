@@ -1,0 +1,111 @@
+name: Build Arena Clash Android APK
+
+on:
+  push:
+    paths:
+      - 'Arena-Clash-main (2).zip'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+      - name: Install Godot 4.3 and Android export templates
+        shell: bash
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          sudo install godot-bin/Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.3.stable"
+          unzip -q templates.tpz -d templates-unpacked
+          cp -a templates-unpacked/templates/. "$HOME/.local/share/godot/export_templates/4.3.stable/"
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Extract supplied Arena Clash project and updated scripts
+        shell: bash
+        run: |
+          unzip -q "Arena-Clash-main (2).zip" -d supplied
+          unzip -q "supplied/Arena-Clash-main/arena_clash_android_teste.zip" -d extracted
+          PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs dirname)"
+          test -n "$PROJECT_DIR"
+          cp -a supplied/Arena-Clash-main/arena_clash/. "$PROJECT_DIR"/
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+      - name: Configure Android export
+        shell: bash
+        run: |
+          cat > "$PROJECT_DIR/export_presets.cfg" <<EOF
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="$PROJECT_DIR/build/ArenaClash.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=false
+          gradle_build/export_format=0
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          package/unique_name="com.arenaclash.game"
+          package/name="Arena Clash"
+          package/signed=true
+          version/code=1
+          version/name="0.1.0"
+          EOF
+          python3 - "$PROJECT_DIR/project.godot" <<'PY'
+          from pathlib import Path
+          import sys
+          p=Path(sys.argv[1]); s=p.read_text()
+          if "[rendering]" not in s: s += "\n[rendering]\n"
+          if "textures/vram_compression/import_etc2_astc=" not in s:
+              s=s.replace("[rendering]", "[rendering]\ntextures/vram_compression/import_etc2_astc=true", 1)
+          if "[display]" not in s: s += "\n[display]\n"
+          if "window/handheld/orientation=" not in s:
+              s=s.replace("[display]", "[display]\nwindow/handheld/orientation=0", 1)
+          p.write_text(s)
+          PY
+      - name: Import and validate project
+        run: godot --headless --editor --path "$PROJECT_DIR" --quit
+      - name: Export Android APK
+        run: |
+          mkdir -p "$PROJECT_DIR/build"
+          godot --headless --path "$PROJECT_DIR" --export-debug "Android" "$PROJECT_DIR/build/ArenaClash.apk"
+          test -s "$PROJECT_DIR/build/ArenaClash.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arena-Clash-Android-APK
+          path: ${{ env.PROJECT_DIR }}/build/ArenaClash.apk
+          retention-days: 14
