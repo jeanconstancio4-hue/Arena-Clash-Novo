@@ -109,3 +109,5 @@ jobs:
           name: Arena-Clash-Android-APK
           path: ${{ env.PROJECT_DIR }}/build/ArenaClash.apk
           retention-days: 14
+
+# Workflow ready for Android build.
