@@ -3,6 +3,7 @@ name: Build Arena Clash Android APK
 on:
   push:
     paths:
+      - 'Arena-Clash-Leon-Caned (1).zip'
       - 'Arena-Clash-main (2).zip'
       - 'Arena-Clash-patch.zip'
       - '.github/workflows/build-android.yml'
@@ -46,12 +47,11 @@ jobs:
       - name: Extract project and apply character-selection patch
         shell: bash
         run: |
-          unzip -q "Arena-Clash-main (2).zip" -d supplied
-          unzip -q "supplied/Arena-Clash-main/arena_clash_android_teste.zip" -d extracted
+          unzip -q "Arena-Clash-Leon-Caned (1).zip" -d supplied
+          unzip -q "supplied/arena_clash_android_teste.zip" -d extracted
           PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs dirname)"
           test -n "$PROJECT_DIR"
-          cp -a supplied/Arena-Clash-main/arena_clash/. "$PROJECT_DIR"/
-          unzip -oq "Arena-Clash-patch.zip" -d "$PROJECT_DIR"
+          cp -a supplied/arena_clash/. "$PROJECT_DIR"/
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' "$PROJECT_DIR/project.godot"
           grep -q 'window/handheld/orientation=0' "$PROJECT_DIR/project.godot"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
