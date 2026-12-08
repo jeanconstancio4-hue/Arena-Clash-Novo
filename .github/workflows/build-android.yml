@@ -50,6 +50,9 @@ jobs:
           PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs dirname)"
           test -n "$PROJECT_DIR"
           cp -a supplied/Arena-Clash-main/arena_clash/. "$PROJECT_DIR"/
+          # O projeto usa viewport 16:9; em retrato ele aparece reduzido no celular.
+          sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' "$PROJECT_DIR/project.godot"
+          grep -q 'window/handheld/orientation=0' "$PROJECT_DIR/project.godot"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
       - name: Configure Android export
         shell: bash
@@ -109,5 +112,3 @@ jobs:
           name: Arena-Clash-Android-APK
           path: ArenaClash.apk
           retention-days: 14
-
-# Workflow ready for Android build.
