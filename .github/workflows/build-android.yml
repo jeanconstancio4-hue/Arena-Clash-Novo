@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'Arena-Clash-main (2).zip'
+      - 'Arena-Clash-patch.zip'
       - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
@@ -42,7 +43,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Extract supplied Arena Clash project and updated scripts
+      - name: Extract project and apply character-selection patch
         shell: bash
         run: |
           unzip -q "Arena-Clash-main (2).zip" -d supplied
@@ -50,7 +51,7 @@ jobs:
           PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs dirname)"
           test -n "$PROJECT_DIR"
           cp -a supplied/Arena-Clash-main/arena_clash/. "$PROJECT_DIR"/
-          # O projeto usa viewport 16:9; em retrato ele aparece reduzido no celular.
+          unzip -oq "Arena-Clash-patch.zip" -d "$PROJECT_DIR"
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' "$PROJECT_DIR/project.godot"
           grep -q 'window/handheld/orientation=0' "$PROJECT_DIR/project.godot"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
