@@ -124,6 +124,7 @@ jobs:
           package/unique_name="com.arenaclash.game"
           package/name="Arena Clash"
           package/signed=true
+          permissions/internet=true
           version/code=1
           version/name="0.1.0"
           EOF
@@ -139,6 +140,17 @@ jobs:
               s=s.replace("[display]", "[display]\nwindow/handheld/orientation=0", 1)
           p.write_text(s)
           PY
+      - name: Verify live Render WebSocket
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save ws
+          node - <<'JS'
+          const WebSocket=require('ws'), url='wss://arena-clash-relay.onrender.com';
+          const open=ws=>new Promise((r,j)=>{ws.once('open',r);ws.once('error',j)});
+          const event=(ws,type)=>new Promise((r,j)=>{const t=setTimeout(()=>j(Error('timeout '+type)),120000);ws.on('message',b=>{const m=JSON.parse(b);if(m.t===type){clearTimeout(t);r(m)}if(m.t==='error'){clearTimeout(t);j(Error(m.msg))}});ws.once('error',j)});
+          (async()=>{const a=new WebSocket(url);await open(a);const cr=event(a,'created');a.send('{"t":"create"}');const room=await cr;const b=new WebSocket(url);await open(b);const jn=event(b,'joined'),peer=event(a,'peer_joined');b.send(JSON.stringify({t:'join',code:room.code}));await jn;await peer;const relay=event(b,'relay');a.send(JSON.stringify({t:'relay',d:{probe:'ok'}}));const m=await relay;if(m.d.probe!=='ok')throw Error('relay mismatch');console.log('LIVE_WEBSOCKET_OK create/join/relay');a.close();b.close()})().catch(e=>{console.error(e);process.exit(1)});
+          JS
       - name: Import and validate project
         run: godot --headless --editor --path "$PROJECT_DIR" --quit
       - name: Export Android APK
