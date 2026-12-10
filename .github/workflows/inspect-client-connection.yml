@@ -20,8 +20,16 @@ jobs:
           find supplied -type f -name 'arena_clash_android_teste.zip' -print -quit | grep . > nested.txt
           unzip -oq "$(cat nested.txt)" -d extracted
           mkdir -p inspect-out
-          find supplied -type f \\( -name 'net_client.gd' -o -name 'room_screen.gd' \\) -exec cp --parents {} inspect-out/ \\\;
-          find extracted -type f -name project.godot -exec cp --parents {} inspect-out/ \\\;
+          python3 - <<'PY'
+          from pathlib import Path
+          import shutil
+          for root in (Path("supplied"), Path("extracted")):
+              for p in root.rglob("*"):
+                  if p.is_file() and (p.name in {"net_client.gd","room_screen.gd","project.godot"}):
+                      dest=Path("inspect-out")/p
+                      dest.parent.mkdir(parents=True,exist_ok=True)
+                      shutil.copy2(p,dest)
+          PY
           echo '--- NET CLIENT ---'
           find supplied -type f -name net_client.gd -exec sh -c 'echo "PATH=$1"; cat "$1"' _ {} \;
           echo '--- ROOM SCREEN ---'
