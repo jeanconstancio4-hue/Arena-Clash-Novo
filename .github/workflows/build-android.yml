@@ -50,21 +50,44 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Extract project and apply character-selection patch
+      - name: Extract and validate complete Arena Clash Sala project
         shell: bash
         run: |
+          set -euo pipefail
           ARCHIVE="Arena-Clash-Ash-Sala.zip"
+          test -s "$ARCHIVE"
+          mkdir -p supplied extracted
           unzip -q "$ARCHIVE" -d supplied
-          mkdir -p extracted
-          PROJECT_DIR="$(find supplied -name project.godot -print -quit | xargs -r dirname)"
+
+          # If the uploaded archive contains a nested project ZIP, unpack it too.
+          while IFS= read -r -d '' nested; do
+            unzip -oq "$nested" -d extracted
+          done < <(find supplied -type f -name '*.zip' -print0)
+
+          # Select the project that actually contains the online-room implementation,
+          # not an older/duplicate project.godot that may also be inside the archive.
+          PROJECT_DIR=""
+          while IFS= read -r -d '' project_file; do
+            candidate="$(dirname "$project_file")"
+            room="$(find "$candidate" -type f \\( -name 'room_screen.gd' -o -name 'room_screen.gdc' \\) -print -quit)"
+            net="$(find "$candidate" -type f \\( -name 'net_client.gd' -o -name 'net_client.gdc' \\) -print -quit)"
+            online="$(find "$candidate" -type f \\( -name 'online_select.gd' -o -name 'online_select.gdc' \\) -print -quit)"
+            if [ -n "$room" ] && [ -n "$net" ] && [ -n "$online" ]; then
+              PROJECT_DIR="$candidate"
+              break
+            fi
+          done < <(find supplied extracted -name project.godot -type f -print0)
+
           if [ -z "$PROJECT_DIR" ]; then
-            while IFS= read -r nested; do
-              unzip -q "$nested" -d extracted
-            done < <(find supplied -type f -name '*.zip')
-            PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs -r dirname)"
+            echo "::error::Não foi encontrado um projeto Godot contendo room_screen, net_client e online_select."
+            echo "Arquivos de sala encontrados no ZIP:"
+            find supplied extracted -type f | grep -Ei 'room|net_client|online_select' || true
+            exit 1
           fi
-          test -n "$PROJECT_DIR"
-          sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' "$PROJECT_DIR/project.godot"
+
+          echo "Projeto selecionado: $PROJECT_DIR"
+          find "$PROJECT_DIR" -type f | grep -Ei 'room_screen|net_client|online_select'
+          sed -i 's/window\\/handheld\\/orientation=1/window\\/handheld\\/orientation=0/' "$PROJECT_DIR/project.godot"
           grep -q 'window/handheld/orientation=0' "$PROJECT_DIR/project.godot"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
       - name: Configure Android export
