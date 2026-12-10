@@ -1,0 +1,31 @@
+name: Inspecionar servidor Arena Clash
+on:
+  push:
+    paths:
+      - "Arena-Clash-Ash-Sala.zip"
+      - ".github/workflows/inspect-relay.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Listar arquivos do pacote
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/arena-inspect
+          unzip -q Arena-Clash-Ash-Sala.zip -d /tmp/arena-inspect
+          echo "=== ARQUIVOS DO ZIP PRINCIPAL ==="
+          find /tmp/arena-inspect -maxdepth 5 -type f -printf '%P\n' | sort
+          echo "=== CANDIDATOS A SERVIDOR / CONFIGURAÇÃO ==="
+          find /tmp/arena-inspect -type f \( -name 'package.json' -o -name 'server.js' -o -name 'index.js' -o -name 'main.js' -o -name 'render.yaml' -o -name 'Dockerfile' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print | sort
+          echo "=== FONTES DO SERVIDOR (TRECHOS) ==="
+          while IFS= read -r f; do
+            echo "----- $f -----"
+            sed -n '1,260p' "$f"
+          done < <(find /tmp/arena-inspect -type f \( -name 'package.json' -o -name 'server.js' -o -name 'index.js' -o -name 'main.js' -o -name 'render.yaml' -o -name 'Dockerfile' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | sort | head -n 15)
