@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "Arena-Clash-Ash-Sala.zip"
+      - ".github/workflows/prepare-render.yml"
 
 permissions:
   contents: write
