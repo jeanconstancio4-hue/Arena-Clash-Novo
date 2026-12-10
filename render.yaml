@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: arena-clash-relay
+    runtime: node
+    plan: free
+    rootDir: server
+    startCommand: node relay_server.js
