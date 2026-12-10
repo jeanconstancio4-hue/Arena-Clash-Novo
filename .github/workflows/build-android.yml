@@ -10,7 +10,7 @@ on:
       - 'Arena-Clash-Rick.zip'
       - 'Arena-Clash-Rick-Cain.zip'
       - 'Arena-Clash-Wanderers-Backrooms.zip'
-      - 'Arena-Clash-Ash.zip'
+      - 'Arena-Clash-Ash-corrigido.zip'
       - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
@@ -52,7 +52,7 @@ jobs:
       - name: Extract project and apply character-selection patch
         shell: bash
         run: |
-          ARCHIVE="Arena-Clash-Ash.zip"
+          ARCHIVE="Arena-Clash-Ash-corrigido.zip"
           unzip -q "$ARCHIVE" -d supplied
           mkdir -p extracted
           PROJECT_DIR="$(find supplied -name project.godot -print -quit | xargs -r dirname)"
