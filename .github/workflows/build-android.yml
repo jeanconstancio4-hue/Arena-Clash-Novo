@@ -50,7 +50,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Extract and validate complete Arena Clash Sala project
+      - name: Assemble complete Arena Clash Sala project
         shell: bash
         run: |
           set -euo pipefail
@@ -58,71 +58,40 @@ jobs:
           test -s "$ARCHIVE"
           mkdir -p supplied extracted
           unzip -q "$ARCHIVE" -d supplied
-
-          # If the uploaded archive contains a nested project ZIP, unpack it too.
-          while IFS= read -r -d '' nested; do
-            unzip -oq "$nested" -d extracted
-          done < <(find supplied -type f -name '*.zip' -print0)
-
-          # Select the project that actually contains the online-room implementation,
-          # not an older/duplicate project.godot that may also be inside the archive.
-          PROJECT_DIR=""
-          # First prefer a complete Godot project containing all Sala scripts.
-          while IFS= read -r -d '' project_file; do
-            candidate="$(dirname "$project_file")"
-            room="$(find "$candidate" -type f -name 'room_screen.gd' -print -quit)"
-            net="$(find "$candidate" -type f -name 'net_client.gd' -print -quit)"
-            online="$(find "$candidate" -type f -name 'online_select.gd' -print -quit)"
-            if [ -n "$room" ] && [ -n "$net" ] && [ -n "$online" ]; then
-              PROJECT_DIR="$candidate"
-              break
-            fi
-          done < <(find supplied extracted -name project.godot -type f -print0)
-
-          # The Sala ZIP has the game under arena_clash/ but omits project.godot.
-          # Recover that root from its three required online-mode scripts.
-          if [ -z "$PROJECT_DIR" ]; then
-            ROOM_SCRIPT="$(find supplied extracted -type f -name room_screen.gd -print -quit)"
-            NET_SCRIPT="$(find supplied extracted -type f -name net_client.gd -print -quit)"
-            ONLINE_SCRIPT="$(find supplied extracted -type f -name online_select.gd -print -quit)"
-            if [ -n "$ROOM_SCRIPT" ] && [ -n "$NET_SCRIPT" ] && [ -n "$ONLINE_SCRIPT" ]; then
-              PROJECT_DIR="$(dirname "$(dirname "$ROOM_SCRIPT")")"
-              test "$(dirname "$(dirname "$NET_SCRIPT")")" = "$PROJECT_DIR"
-              test "$(dirname "$(dirname "$ONLINE_SCRIPT")")" = "$PROJECT_DIR"
-              MAIN_SCENE="$(find "$PROJECT_DIR" -type f -name 'main.tscn' -print -quit)"
-              [ -n "$MAIN_SCENE" ] || MAIN_SCENE="$(find "$PROJECT_DIR" -type f -name '*.tscn' -print -quit)"
-              if [ -z "$MAIN_SCENE" ]; then
-                echo "::error::ZIP contém os scripts Sala, mas nenhuma cena .tscn para iniciar o jogo."
-                find "$PROJECT_DIR" -maxdepth 3 -type f | sort
-                exit 1
-              fi
-              REL_SCENE="${MAIN_SCENE#"$PROJECT_DIR"/}"
-              cat > "$PROJECT_DIR/project.godot" <<EOF
-          ; Engine configuration file.
-          config_version=5
-
-          [application]
-          config/name="Arena Clash"
-          run/main_scene="res://$REL_SCENE"
-
-          [display]
-          window/handheld/orientation=0
-
-          [rendering]
-          renderer/rendering_method="gl_compatibility"
-          renderer/rendering_method.mobile="gl_compatibility"
-          EOF
-            fi
-          fi
-
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "::error::Não foi possível identificar a raiz do projeto Arena Clash Sala."
-            find supplied extracted -maxdepth 4 -type f | sort
+          NESTED="$(find supplied -type f -name 'arena_clash_android_teste.zip' -print -quit)"
+          if [ -z "$NESTED" ]; then
+            echo "::error::ZIP interno com as cenas do jogo não foi encontrado."
             exit 1
           fi
-
-          echo "Projeto selecionado: $PROJECT_DIR"
-          find "$PROJECT_DIR" -type f | grep -Ei 'room_screen|net_client|online_select'
+          unzip -oq "$NESTED" -d extracted
+          PROJECT_FILE="$(find extracted -type f -name project.godot -print -quit)"
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "::error::Projeto-base não contém project.godot."
+            find extracted -maxdepth 4 -type f | sort
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+          if [ ! -d supplied/arena_clash/scripts ]; then
+            echo "::error::Scripts atualizados do Arena Clash Sala não foram encontrados."
+            exit 1
+          fi
+          mkdir -p "$PROJECT_DIR/scripts"
+          cp -a supplied/arena_clash/scripts/. "$PROJECT_DIR/scripts/"
+          for required in room_screen.gd net_client.gd online_select.gd main.gd game.gd; do
+            test -s "$PROJECT_DIR/scripts/$required" || {
+              echo "::error::Script obrigatório ausente: $required"
+              exit 1
+            }
+          done
+          for scene in main.tscn select_screen.tscn fight.tscn fighter.tscn arena.tscn hud.tscn; do
+            test -s "$PROJECT_DIR/scenes/$scene" || {
+              echo "::error::Cena obrigatória ausente: $scene"
+              exit 1
+            }
+          done
+          echo "Projeto completo montado em: $PROJECT_DIR"
+          find "$PROJECT_DIR/scenes" -maxdepth 1 -type f -name '*.tscn' -printf '%f\n' | sort
+          ls -l "$PROJECT_DIR/scripts/"{room_screen.gd,net_client.gd,online_select.gd,main.gd,game.gd}
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
       - name: Configure Android export
         shell: bash
