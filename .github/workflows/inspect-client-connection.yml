@@ -1,0 +1,29 @@
+name: Inspect Arena Clash client connection
+on:
+  push:
+    paths:
+      - '.github/workflows/inspect-client-connection.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract and print client scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p supplied extracted
+          unzip -q Arena-Clash-Ash-Sala.zip -d supplied
+          find supplied -type f -name 'arena_clash_android_teste.zip' -print -quit | grep . > nested.txt
+          unzip -oq "$(cat nested.txt)" -d extracted
+          echo '--- NET CLIENT ---'
+          find supplied -type f -name net_client.gd -exec sh -c 'echo "PATH=$1"; cat "$1"' _ {} \;
+          echo '--- ROOM SCREEN ---'
+          find supplied -type f -name room_screen.gd -exec sh -c 'echo "PATH=$1"; cat "$1"' _ {} \;
+          echo '--- PROJECT CONFIG NETWORK ---'
+          find extracted -type f -name project.godot -exec grep -inE 'network|permissions|internet|orientation' {} \; || true
+          echo '--- SERVER FILES ---'
+          ls -la server
