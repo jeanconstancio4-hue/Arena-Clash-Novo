@@ -19,6 +19,9 @@ jobs:
           unzip -q Arena-Clash-Ash-Sala.zip -d supplied
           find supplied -type f -name 'arena_clash_android_teste.zip' -print -quit | grep . > nested.txt
           unzip -oq "$(cat nested.txt)" -d extracted
+          mkdir -p inspect-out
+          find supplied -type f \\( -name 'net_client.gd' -o -name 'room_screen.gd' \\) -exec cp --parents {} inspect-out/ \\\;
+          find extracted -type f -name project.godot -exec cp --parents {} inspect-out/ \\\;
           echo '--- NET CLIENT ---'
           find supplied -type f -name net_client.gd -exec sh -c 'echo "PATH=$1"; cat "$1"' _ {} \;
           echo '--- ROOM SCREEN ---'
