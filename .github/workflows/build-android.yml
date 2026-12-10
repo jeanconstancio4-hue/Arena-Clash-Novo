@@ -69,9 +69,12 @@ jobs:
           PROJECT_DIR=""
           while IFS= read -r -d '' project_file; do
             candidate="$(dirname "$project_file")"
-            room="$(find "$candidate" -type f \\( -name 'room_screen.gd' -o -name 'room_screen.gdc' \\) -print -quit)"
-            net="$(find "$candidate" -type f \\( -name 'net_client.gd' -o -name 'net_client.gdc' \\) -print -quit)"
-            online="$(find "$candidate" -type f \\( -name 'online_select.gd' -o -name 'online_select.gdc' \\) -print -quit)"
+            room="$(find "$candidate" -type f -name 'room_screen.gd' -print -quit)"
+            [ -n "$room" ] || room="$(find "$candidate" -type f -name 'room_screen.gdc' -print -quit)"
+            net="$(find "$candidate" -type f -name 'net_client.gd' -print -quit)"
+            [ -n "$net" ] || net="$(find "$candidate" -type f -name 'net_client.gdc' -print -quit)"
+            online="$(find "$candidate" -type f -name 'online_select.gd' -print -quit)"
+            [ -n "$online" ] || online="$(find "$candidate" -type f -name 'online_select.gdc' -print -quit)"
             if [ -n "$room" ] && [ -n "$net" ] && [ -n "$online" ]; then
               PROJECT_DIR="$candidate"
               break
