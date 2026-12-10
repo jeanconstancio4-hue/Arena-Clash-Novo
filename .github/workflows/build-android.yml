@@ -9,6 +9,7 @@ on:
       - 'Arena-Clash-patch.zip'
       - 'Arena-Clash-Rick.zip'
       - 'Arena-Clash-Rick-Cain.zip'
+      - 'Arena-Clash-Wanderers-Backrooms.zip'
       - '.github/workflows/build-android.yml'
   workflow_dispatch:
 
@@ -50,11 +51,20 @@ jobs:
       - name: Extract project and apply character-selection patch
         shell: bash
         run: |
-          unzip -q "Arena-Clash-Rick-Cain.zip" -d supplied
-          unzip -q "supplied/arena_clash_android_teste.zip" -d extracted
-          PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs dirname)"
+          ARCHIVE="Arena-Clash-Wanderers-Backrooms.zip"
+          unzip -q "$ARCHIVE" -d supplied
+          mkdir -p extracted
+          PROJECT_DIR="$(find supplied -name project.godot -print -quit | xargs -r dirname)"
+          if [ -z "$PROJECT_DIR" ]; then
+            while IFS= read -r nested; do
+              unzip -q "$nested" -d extracted
+            done < <(find supplied -type f -name '*.zip')
+            PROJECT_DIR="$(find extracted -name project.godot -print -quit | xargs -r dirname)"
+          fi
           test -n "$PROJECT_DIR"
-          cp -a supplied/arena_clash/. "$PROJECT_DIR"/
+          if [ -d supplied/arena_clash ]; then
+            cp -a supplied/arena_clash/. "$PROJECT_DIR"/
+          fi
           sed -i 's/window\/handheld\/orientation=1/window\/handheld\/orientation=0/' "$PROJECT_DIR/project.godot"
           grep -q 'window/handheld/orientation=0' "$PROJECT_DIR/project.godot"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
