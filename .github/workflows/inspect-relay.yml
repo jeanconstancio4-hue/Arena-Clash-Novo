@@ -1,4 +1,4 @@
-name: Inspecionar servidor Arena Clash
+name: Validar relay Arena Clash
 on:
   push:
     paths:
@@ -10,22 +10,25 @@ permissions:
   contents: read
 
 jobs:
-  inspect:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Listar arquivos do pacote
+      - name: Extrair e validar servidor e cliente
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p /tmp/arena-inspect
           unzip -q Arena-Clash-Ash-Sala.zip -d /tmp/arena-inspect
-          echo "=== ARQUIVOS DO ZIP PRINCIPAL ==="
-          find /tmp/arena-inspect -maxdepth 5 -type f -printf '%P\n' | sort
-          echo "=== CANDIDATOS A SERVIDOR / CONFIGURAÇÃO ==="
-          find /tmp/arena-inspect -type f \( -name 'package.json' -o -name 'server.js' -o -name 'index.js' -o -name 'main.js' -o -name 'render.yaml' -o -name 'Dockerfile' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print | sort
-          echo "=== FONTES DO SERVIDOR (TRECHOS) ==="
-          while IFS= read -r f; do
-            echo "----- $f -----"
-            sed -n '1,260p' "$f"
-          done < <(find /tmp/arena-inspect -type f \( -name 'package.json' -o -name 'server.js' -o -name 'index.js' -o -name 'main.js' -o -name 'render.yaml' -o -name 'Dockerfile' -o -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) | sort | head -n 15)
+          echo "=== CLIENTE GODOT: net_client.gd ==="
+          sed -n '1,300p' /tmp/arena-inspect/arena_clash/scripts/net_client.gd
+          echo "=== CLIENTE GODOT: room_screen.gd ==="
+          sed -n '1,260p' /tmp/arena-inspect/arena_clash/scripts/room_screen.gd
+          echo "=== URLS / PROTOCOLO DO CLIENTE ==="
+          grep -RniE 'wss?://|WebSocketPeer|create|join|relay|peer_joined|created|joined' /tmp/arena-inspect/arena_clash/scripts
+          echo "=== CONFIG RENDER ==="
+          cat /tmp/arena-inspect/render.yaml
+          echo "=== TESTE NODE DO RELAY ==="
+          cd /tmp/arena-inspect/server
+          node --version
+          node --test test_relay.js
