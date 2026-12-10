@@ -30,3 +30,9 @@ jobs:
           find extracted -type f -name project.godot -exec grep -inE 'network|permissions|internet|orientation' {} \; || true
           echo '--- SERVER FILES ---'
           ls -la server
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-source-inspection
+          path: inspect-out
+          retention-days: 1
