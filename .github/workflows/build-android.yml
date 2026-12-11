@@ -3,6 +3,7 @@ name: Build Arena Clash Android APK
 on:
   push:
     paths:
+      - 'Arena-Clash-Ajustes.zip'
       - 'Arena-Clash-Ash-Movimentos.zip'
       - 'Arena-Clash-Leon-Caned (1).zip'
       - 'Arena-Clash-Leon-Caned-BigSmoke.zip'
@@ -55,7 +56,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -s "Arena-Clash-Ash-Movimentos.zip" ]; then
+          if [ -s "Arena-Clash-Ajustes.zip" ]; then
+            ARCHIVE="Arena-Clash-Ajustes.zip"
+          elif [ -s "Arena-Clash-Ash-Movimentos.zip" ]; then
             ARCHIVE="Arena-Clash-Ash-Movimentos.zip"
           else
             ARCHIVE="Arena-Clash-Ash-Sala.zip"
