@@ -1,0 +1,57 @@
+name: Package Arena Clash source ZIP and movement prompt
+on:
+  push:
+    paths:
+      - '.github/workflows/package-source-prompt.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare source and prompt bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s Arena-Clash-Ash-Sala.zip
+          mkdir -p package
+          cp Arena-Clash-Ash-Sala.zip package/Arena-Clash-Ash-Sala.zip
+          cat > package/PROMPT-MOVIMENTOS-NOVOS.txt <<'PROMPT'
+          ARENA CLASH — PROMPT DE MOVIMENTAÇÃO
+          
+          Atualize a movimentação de combate do Arena Clash com ritmo rápido inspirado em Marvel vs. Capcom, mantendo a identidade e os sistemas atuais do jogo.
+          
+          MOVIMENTOS:
+          - Dash para frente.
+          - Dash para trás.
+          - Pulo normal.
+          - Air dash durante o salto.
+          - Ataques no ar.
+          - Combos aéreos, permitindo continuar sequências de golpes enquanto o personagem estiver no ar.
+          
+          CONTROLES:
+          - Manter controles responsivos por touchscreen e compatibilidade com controle Bluetooth.
+          - Os comandos de movimento e ataque devem poder ser combinados sem que um ataque interrompa indevidamente a movimentação.
+          - Preservar os controles e ações existentes que já funcionam.
+          
+          REGRAS:
+          - NÃO implementar super pulo.
+          - Não remover personagens.
+          - Não alterar habilidades, golpes, sistemas ou mecânicas existentes que já funcionam.
+          - Não redesenhar nem substituir a interface sem necessidade.
+          - Corrigir erros antes de gerar o APK Android.
+          - Testar os comandos no Android e garantir que dash, pulo, air dash, ataques e combos aéreos funcionem juntos e com resposta imediata.
+          
+          OBJETIVO:
+          Deixar a luta mais ágil e dinâmica, com movimentação aérea e combos, sem quebrar os personagens, golpes ou sistemas atuais do Arena Clash.
+          
+          PROMPT
+          cd package
+          zip -q Arena-Clash-Ash-Sala-e-Prompt.zip Arena-Clash-Ash-Sala.zip PROMPT-MOVIMENTOS-NOVOS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arena-Clash-ZIP-e-Prompt
+          path: package/Arena-Clash-Ash-Sala-e-Prompt.zip
+          retention-days: 14
