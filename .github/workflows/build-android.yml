@@ -10,6 +10,7 @@ on:
       - 'Arena-Clash-Leon-Caned-BigSmoke.zip'
       - 'Arena-Clash-main (2).zip'
       - 'Arena-Clash-patch.zip'
+      - 'Arena-Clash-Ralf.zip'
       - 'Arena-Clash-Rick.zip'
       - 'Arena-Clash-Rick-Cain.zip'
       - 'Arena-Clash-Wanderers-Backrooms.zip'
@@ -57,7 +58,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -s "Arena-Clash-Ajustes_3.zip" ]; then
+          if [ -s "Arena-Clash-Ralf.zip" ]; then
+            ARCHIVE="Arena-Clash-Ralf.zip"
+          elif [ -s "Arena-Clash-Ajustes_3.zip" ]; then
             ARCHIVE="Arena-Clash-Ajustes_3.zip"
           elif [ -s "Arena-Clash-Ajustes.zip" ]; then
             ARCHIVE="Arena-Clash-Ajustes.zip"
