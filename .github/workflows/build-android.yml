@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'Arena-Clash-Ajustes.zip'
+      - 'Arena-Clash-Ajustes_3.zip'
       - 'Arena-Clash-Ash-Movimentos.zip'
       - 'Arena-Clash-Leon-Caned (1).zip'
       - 'Arena-Clash-Leon-Caned-BigSmoke.zip'
