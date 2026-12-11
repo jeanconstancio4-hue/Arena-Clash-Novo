@@ -3,6 +3,7 @@ name: Build Arena Clash Android APK
 on:
   push:
     paths:
+      - 'Arena-Clash-Ash-Movimentos.zip'
       - 'Arena-Clash-Leon-Caned (1).zip'
       - 'Arena-Clash-Leon-Caned-BigSmoke.zip'
       - 'Arena-Clash-main (2).zip'
@@ -50,29 +51,36 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Assemble complete Arena Clash Sala project
+      - name: Assemble complete Arena Clash project
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE="Arena-Clash-Ash-Sala.zip"
+          if [ -s "Arena-Clash-Ash-Movimentos.zip" ]; then
+            ARCHIVE="Arena-Clash-Ash-Movimentos.zip"
+          else
+            ARCHIVE="Arena-Clash-Ash-Sala.zip"
+          fi
           test -s "$ARCHIVE"
+          echo "Building source archive: $ARCHIVE"
           mkdir -p supplied extracted
           unzip -q "$ARCHIVE" -d supplied
           NESTED="$(find supplied -type f -name 'arena_clash_android_teste.zip' -print -quit)"
           if [ -z "$NESTED" ]; then
-            echo "::error::ZIP interno com as cenas do jogo não foi encontrado."
+            echo "::error::ZIP interno com as cenas do jogo não foi encontrado em $ARCHIVE."
+            find supplied -maxdepth 5 -type f | sort
             exit 1
           fi
           unzip -oq "$NESTED" -d extracted
           PROJECT_FILE="$(find extracted -type f -name project.godot -print -quit)"
           if [ -z "$PROJECT_FILE" ]; then
             echo "::error::Projeto-base não contém project.godot."
-            find extracted -maxdepth 4 -type f | sort
+            find extracted -maxdepth 5 -type f | sort
             exit 1
           fi
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           if [ ! -d supplied/arena_clash/scripts ]; then
-            echo "::error::Scripts atualizados do Arena Clash Sala não foram encontrados."
+            echo "::error::Scripts atualizados do Arena Clash não foram encontrados em $ARCHIVE."
+            find supplied -maxdepth 5 -type f | sort
             exit 1
           fi
           mkdir -p "$PROJECT_DIR/scripts"
