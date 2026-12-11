@@ -57,7 +57,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -s "Arena-Clash-Ajustes.zip" ]; then
+          if [ -s "Arena-Clash-Ajustes_3.zip" ]; then
+            ARCHIVE="Arena-Clash-Ajustes_3.zip"
+          elif [ -s "Arena-Clash-Ajustes.zip" ]; then
             ARCHIVE="Arena-Clash-Ajustes.zip"
           elif [ -s "Arena-Clash-Ash-Movimentos.zip" ]; then
             ARCHIVE="Arena-Clash-Ash-Movimentos.zip"
